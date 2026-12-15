@@ -47,6 +47,7 @@ Diagrammets main-del visar leveransflödet översiktligt. Jobbens faktiska beroe
 | Jobb | Vad det kör | Vad det fångar |
 |---|---|---|
 | Kvalitet | npm ci, lint, formatkontroll, klienttester, API-konfigurationstester och typecheck | Stilfel, testfel och typfel |
+| ShellCheck | Officiell Docker-image `koalaman/shellcheck:v0.12.0` med `--severity=warning` mot `infra/azure/*.sh` | Syntaxfel, oanvända eller odefinierade variabler och farliga shell-mönster i Azure-skripten |
 | Bygg | npm ci och npm run build | Fel i bygget av Vue-klienten |
 | Integration | Databasservices, npm ci, seed, migrering och test:api | Fel i GraphQL, databasåtkomst, N+1 och inloggningskrav |
 | Säkerhet (M8) | npm audit för produktionsberoenden, Trivy på repot, Compose-bygge och appstart, kontroll av API-användare, Trivy på API-imagen och ZAP baseline | Sårbara beroenden, hemligheter, felkonfigurerade Dockerfiler, sårbarheter i runtime-imagen och brister i HTTP-headers |
@@ -68,6 +69,14 @@ Jobbet uppdaterar först API-containern och sedan klientcontainern i Azure Conta
 Deploy är **inte** en status check som kan godkännas före merge. På en pull request hoppas jobbet över. Det körs efter merge, på den commit som faktiskt hamnade på `main`; om Deploy misslyckas blir staging inte uppdaterad även om själva merge-committen ligger kvar på `main`.
 
 `Deploy → Azure Functions` körs också endast vid push till `main` (och hoppas över på pull requests). Det väntar på `Kvalitet`, installerar funktionens beroenden i `functions/`, loggar in i Azure med OIDC, publicerar paketet till `AZURE_FUNCTION_APP` och kör ett röktest mot `/api/process-image` med funktionsnyckeln.
+
+## ShellCheck
+
+Jobbet `shellcheck`, med namnet **ShellCheck**, körs på varje pull request och push till `main`:
+
+1. Checkar ut repot med `actions/checkout@v4`.
+2. Kör den låsta officiella Docker-imagen `koalaman/shellcheck:v0.12.0` med repot monterat skrivskyddat (`-v "$PWD:/mnt:ro" -w /mnt`) mot `infra/azure/*.sh`.
+3. Använder `--severity=warning` så att riktiga fel och varningar (`error` och `warning`, t.ex. `SC2034`) stoppar bygget med exit-kod `1`, utan falsklarm på `SC1091` (`info`) för den gitignorerade `.env`-filen i `infra/azure/cms-till-staging.sh`.
 
 ## Prestanda (M10)
 
