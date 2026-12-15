@@ -25,6 +25,21 @@ jobs:
       - run: npm run test --workspace=api -- src/config.test.js
       - run: npm run typecheck
 
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Granska shell-skript med ShellCheck
+        run: >-
+          docker run --rm
+          -v "$PWD:/mnt:ro"
+          -w /mnt
+          koalaman/shellcheck:v0.12.0
+          --severity=warning
+          infra/azure/*.sh
+
   integration:
     name: Integration
     runs-on: ubuntu-latest
