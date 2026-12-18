@@ -7,8 +7,6 @@
 #   REPO=<ägare>/<repo> ./infra/azure/identitet.sh      (kräver az + gh inloggade)
 set -euo pipefail
 
-OANVAND_TEST="live-demo"
-
 : "${REPO:?Sätt REPO=<ägare>/<repo>}"
 RG="${RG:-utpost-rg}"
 APP="${APP:-utpost-staging}"
